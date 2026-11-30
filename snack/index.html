@@ -146,7 +146,12 @@
   .under .who svg{width:100%;height:100%}
   .under .who.sad svg{filter:grayscale(1) brightness(1.15) contrast(.85);transform:rotate(-10deg) translateY(4px)}
   .under .prize{font-family:"Jua",sans-serif;font-size:28px;line-height:1.2;word-break:keep-all;color:var(--ink)}
-  .under .code{font-family:ui-monospace,Menlo,monospace;font-size:12px;letter-spacing:2px;opacity:.6;margin-top:8px}
+  .under .code{display:inline-flex;align-items:center;gap:6px;margin-top:8px;padding:4px 10px 4px 12px;border:2px dashed var(--ink);border-radius:999px;
+    background:#fff8;color:var(--ink);font-family:ui-monospace,Menlo,monospace;font-size:17px;font-weight:800;letter-spacing:2px;cursor:pointer;position:relative;z-index:3}
+  .under .code[hidden]{display:none}
+  .under .code svg{width:16px;height:16px;flex:none;opacity:.7}
+  .under .code.copied{border-style:solid;border-color:var(--green);color:var(--green)}
+  .under.used .code{opacity:.4;pointer-events:none}
   .under .stamp{display:none;position:absolute;top:50%;left:50%;transform:translate(-50%,-50%) rotate(-14deg);
     border:5px double var(--point);color:var(--point);font-family:"Jua",sans-serif;font-size:36px;padding:2px 14px;border-radius:10px;white-space:nowrap;background:#fffaf0e6;z-index:2}
   .under.used .stamp{display:block}
@@ -310,7 +315,7 @@
       <div class="who" id="cWho"></div>
       <div class="tier" id="cTier"></div>
       <div class="prize" id="cPrize"></div>
-      <div class="code" id="cCode"></div>
+      <button class="code" id="cCode" aria-label="쿠폰 번호 복사"></button>
       <div class="lbl" id="cNote" style="font-size:15px;margin-top:8px;opacity:.75"></div>
       <div class="live" id="cLive"><i></i><span id="cClock"></span></div>
       <div class="stamp" id="cStamp">사용완료</div>
@@ -658,7 +663,9 @@ function fillUnder(c){
   $("under").style.setProperty("--tc", L.col);
   $("cTier").style.display = (blank && !gold) ? "none" : "";
   $("cPrize").textContent = gold ? `황금 ${CHAR_NAME[gc]}가 나왔다!` : blank ? "꽝!" : c.prize;
-  $("cCode").textContent = "No. " + c.code; $("cCode").hidden = blank;  // 작은 일련번호 (문의·연결 끊겼을 때 확인용)
+  // 쿠폰 번호: 누르면 복사 → 배민 요청사항에 붙여넣기
+  $("cCode").innerHTML = `No. ${c.code}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></svg>`;
+  $("cCode").dataset.code = c.code; $("cCode").classList.remove("copied"); $("cCode").hidden = blank;
   $("cNote").textContent = gold ? "…그뿐. 아무 일도 일어나지 않았어요" : blank ? "내일 또 뜯어보세요" : (P.note||"");
   $("cNote").classList.remove("later");
   if(needsScratch(c)) setupScratch(c);
@@ -859,6 +866,15 @@ $("drawBtn").onclick = autoPull;
   sh.addEventListener("pointerup", up); sh.addEventListener("pointercancel", up);
 })();
 
+$("cCode").onclick = async ()=>{
+  const code=$("cCode").dataset.code; if(!code) return;
+  let ok=false;
+  try{ await navigator.clipboard.writeText(code); ok=true; }
+  catch(e){ const t=document.createElement("textarea"); t.value=code; t.style.position="fixed"; t.style.opacity="0"; document.body.appendChild(t); t.select();
+    try{ ok=document.execCommand("copy"); }catch(_){} t.remove(); }
+  if(ok){ $("cCode").classList.add("copied"); vibe(20); toast(`${code} 복사됐어요`); }
+  else toast(`번호: ${code}`);
+};
 $("staffBtn").onclick = async ()=>{
   const last=store.get("gacha_last"); if(!last) return;
   if(last.day!==kstDate()){ await ask("오늘 뽑은 쿠폰만 쓸 수 있어요"); return; }
