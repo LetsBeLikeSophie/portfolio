@@ -277,6 +277,7 @@
   .openList .empty{opacity:.55;font-size:14px;padding:6px 2px}
   .find .cam{padding:0 12px;background:var(--card);color:var(--ink)}
   .find .cam.busy{opacity:.5;pointer-events:none}
+  .shopOnly{display:inline-block;font-size:11.5px;font-weight:700;padding:0 7px;border-radius:999px;border:1.5px solid currentColor;opacity:.75;vertical-align:1px}
   .findOut{margin-top:10px}
   .findOut .card{background:var(--card);border:2px solid var(--ink);border-radius:12px;padding:12px 14px;font-size:14px;line-height:1.6}
   .findOut .card button{display:block;width:100%;margin-top:10px;padding:11px;border-radius:999px;border:0;background:var(--point);color:#fff;font-weight:700;font-size:15px;cursor:pointer}
@@ -337,7 +338,7 @@
 
   <div class="receipt">
     <h3>쿠폰 안내</h3>
-    <p class="note">· 매장·포장 주문에서만 써요 (배달 주문은 안 돼요)<br>· 쿠폰은 뽑은 날 하루만 써요<br>· 1인 1일 1회 · 다른 할인과 같이 못 써요<br>· 계산할 때 이 화면을 보여주세요 (캡처한 화면은 안 돼요)</p>
+    <p class="note">· 1~3등은 배민 배달도 돼요: 번호 눌러 복사 → 요청사항에 붙여넣기<br>· 4·5등(500원 할인)은 매장·포장만<br>· 쿠폰은 뽑은 날 하루만 써요<br>· 1인 1일 1회 · 다른 할인과 같이 못 써요<br>· 매장에선 계산할 때 이 화면을 보여주세요 (캡처한 화면은 안 돼요)</p>
   </div>
 
   <div class="links">
@@ -430,9 +431,9 @@ const CONFIG = {
 // 화면에 보여주는 확률표 (실제 뽑기는 서버에서 같은 확률로 돌아가요)
 // items가 있는 등수는 뽑힐 때 그 안에서 하나가 랜덤으로 정해져요
 const PRIZES = [
-  { tier:"1등", name:"핫도그 1개 무료",                 pct:1 },
-  { tier:"2등", name:"음료 1+1",                        pct:3, label:"음료 1+1 (같은 음료로)", note:"같은 음료로만 돼요" },
-  { tier:"3등", name:"샌드위치 사면 아메리카노 무료",   pct:8 },
+  { tier:"1등", name:"핫도그 1개 무료",                 pct:1, delivery:true },
+  { tier:"2등", name:"음료 1+1",                        pct:3, label:"음료 1+1 (같은 음료로)", note:"같은 음료로만 돼요", delivery:true },
+  { tier:"3등", name:"샌드위치 사면 아메리카노 무료",   pct:8, delivery:true },
   { tier:"4등", name:"음료 1잔 500원 할인",             pct:15 },
   // items가 있으면 뜯은 다음 한 번 더 긁어서 어떤 메뉴인지 확인해요
   { tier:"5등", name:"{item} 500원 할인",               pct:33, label:"메뉴 하나 500원 할인 (긁어서 확인!)",
@@ -635,6 +636,8 @@ function stopClock(){ clearInterval(clockTimer); $("cLive").classList.remove("on
 
 // 쿠폰이 없는 결과 (꽝, 황금)
 const isBlank = t => t==="꽝" || t==="황금";
+const canDeliver = t => !!(PRIZES.find(x=>x.tier===t)||{}).delivery;   // 배민 배달에도 쓸 수 있는 쿠폰
+const shopOnly = t => isBlank(t) ? "" : canDeliver(t) ? "" : ` <span class="shopOnly">매장만</span>`;
 const CHAR_NAME = { coffee:"커피", hotdog:"핫도그", tteok:"떡볶이", tako:"타코야끼" };
 function goldChar(c){ const k=["coffee","hotdog","tteok","tako"]; let h=0; for(const ch of String(c.code||"")) h=(h*31+ch.charCodeAt(0))>>>0; return k[h%4]; }
 
@@ -643,7 +646,7 @@ function showCoupon(c, animate){
   const blank = isBlank(c.tier);
   $("sheet").style.display = "none";
   $("cMeta").style.display = blank ? "none" : "block";
-  $("cMeta").innerHTML = c.used ? `사용 완료된 쿠폰이에요` : `오늘(${c.day||kstDate()})만 · 매장·포장에서 계산할 때 보여주세요`;
+  $("cMeta").innerHTML = c.used ? `사용 완료된 쿠폰이에요` : (canDeliver(c.tier) ? `오늘(${c.day||kstDate()})만 · 매장은 화면 보여주기 · 배민은 번호를 요청사항에` : `오늘(${c.day||kstDate()})만 · 매장·포장에서 계산할 때 보여주세요`);
   $("staffBtn").style.display = (c.used||blank||needsScratch(c)) ? "none" : "block";
   if(!blank && !c.used) startClock(); else stopClock();
   $("drawBtn").disabled = true; $("drawBtn").textContent = c.used ? "오늘 쿠폰 사용 완료" : "오늘은 이미 뜯었어요";
@@ -914,7 +917,7 @@ async function loadOpen(){
   const o = await api.open(adminPin); role = o.role;
   const rows = o.rows||[]; openCodes = rows.map(x=>x.code);
   $("openN").textContent = rows.length; $("openN").classList.toggle("zero", !rows.length);
-  $("openList").innerHTML = rows.length ? rows.map(x=>`<div class="oc"><div class="w"><span class="cd">${esc(x.code)}</span><br><b>${esc(x.tier)}</b> ${esc(x.prize)} · ${kstTime(x.created_at).slice(6)}</div><button data-code="${esc(x.code)}">사용</button></div>`).join("")
+  $("openList").innerHTML = rows.length ? rows.map(x=>`<div class="oc"><div class="w"><span class="cd">${esc(x.code)}</span><br><b>${esc(x.tier)}</b> ${esc(x.prize)}${shopOnly(x.tier)} · ${kstTime(x.created_at).slice(6)}</div><button data-code="${esc(x.code)}">사용</button></div>`).join("")
     : `<div class="empty">없어요</div>`;
   $("openList").querySelectorAll("button").forEach(b=>b.onclick=async ()=>{
     b.disabled=true;
@@ -1005,7 +1008,7 @@ async function findCoupon(){
   const state = c.used ? `<span class="ok">✓ 사용완료</span> ${kstTime(c.used_at)}`
     : isBlank(c.tier) ? "쿠폰 없는 결과" : !c.today ? "지난 쿠폰 (못 써요)" : "아직 안 씀";
   const can = !c.used && c.today && !isBlank(c.tier);
-  $("findOut").innerHTML = `<div class="card"><b>${esc(c.tier)}</b> ${isBlank(c.tier)?"":esc(c.prize)}<br>
+  $("findOut").innerHTML = `<div class="card"><b>${esc(c.tier)}</b> ${isBlank(c.tier)?"":esc(c.prize)}${shopOnly(c.tier)}<br>
     <span class="code">No. ${esc(c.code)}</span> · ${kstTime(c.created_at)}<br>${state}
     ${can?`<button id="findUse">사용 처리</button>`:""}</div>`;
   if(can) $("findUse").onclick = async ()=>{
