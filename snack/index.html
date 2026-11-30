@@ -259,6 +259,17 @@
   .find{display:flex;gap:8px}
   .find input{flex:1;min-width:0;padding:11px;font-size:18px;letter-spacing:4px;text-transform:uppercase;text-align:center;border:2px solid var(--ink);border-radius:12px;background:#fff;color:var(--ink)}
   .find button{padding:0 18px;border-radius:12px;border:2px solid var(--ink);background:var(--ink);color:var(--card);font-weight:700;font-size:15px;cursor:pointer}
+  .openHead{display:flex;align-items:center;gap:10px;margin:14px 0 8px}
+  .openHead h3{margin:0;font-size:22px}
+  .openN{background:var(--point);color:#fff;border-radius:999px;min-width:34px;padding:2px 10px;text-align:center;font-weight:800;font-size:18px}
+  .openN.zero{background:var(--line);color:var(--ink)}
+  .openHead .reload{margin-left:auto;width:38px;height:38px;border-radius:50%;border:2px solid var(--ink);background:var(--card);color:var(--ink);font-size:18px;cursor:pointer}
+  .openList{display:grid;gap:8px}
+  .openList .oc{display:flex;align-items:center;gap:10px;background:var(--card);border:2px solid var(--ink);border-radius:12px;padding:10px 12px}
+  .openList .oc .w{flex:1;min-width:0;font-size:14px;line-height:1.45}
+  .openList .oc .cd{font-family:ui-monospace,Menlo,monospace;font-size:17px;font-weight:800;letter-spacing:2px}
+  .openList .oc button{flex:none;padding:10px 14px;border-radius:999px;border:0;background:var(--point);color:#fff;font-weight:700;font-size:14px;cursor:pointer}
+  .openList .empty{opacity:.55;font-size:14px;padding:6px 2px}
   .findOut{margin-top:10px}
   .findOut .card{background:var(--card);border:2px solid var(--ink);border-radius:12px;padding:12px 14px;font-size:14px;line-height:1.6}
   .findOut .card button{display:block;width:100%;margin-top:10px;padding:11px;border-radius:999px;border:0;background:var(--point);color:#fff;font-weight:700;font-size:15px;cursor:pointer}
@@ -338,13 +349,21 @@
 </section>
 
 <section id="admin">
-  <header><div class="logo"><div class="txt" style="font-size:32px">사장님 화면</div></div></header>
+  <header><div class="logo"><div class="txt" style="font-size:32px" id="adminTitle">가게 화면</div></div></header>
   <div class="demo" id="demoNote" style="display:none">지금은 <b>미리보기 모드</b>예요. 이 폰에서 누른 기록만 보여요. 서버를 연결하면 모든 손님 기록이 여기 모여요.</div>
+  <div class="openHead"><h3 class="dh">오늘 안 쓴 쿠폰</h3><span class="openN" id="openN">0</span><button class="reload" id="openReload" aria-label="새로고침">↻</button></div>
+  <div class="openList" id="openList"></div>
+  <h3 class="dh sec">쿠폰 번호로 찾기</h3>
+  <div class="find"><input id="findIn" maxlength="6" autocapitalize="characters" autocomplete="off" placeholder="No. 6자리" aria-label="쿠폰 번호"><button id="findBtn">찾기</button></div>
+  <div class="findOut" id="findOut"></div>
+  <h3 class="dh sec">남은 샌드위치</h3>
   <div class="stockEdit">
     <span class="t">샌드위치</span>
     <button onclick="bump(-1)" aria-label="하나 빼기">−</button><input id="stockIn" type="number" inputmode="numeric" min="0" aria-label="남은 샌드위치 수"><button onclick="bump(1)" aria-label="하나 더하기">+</button>
     <button class="save" id="stockSave">저장</button>
   </div>
+  <div id="ownerOnly">
+  <h3 class="dh sec">통계 <small style="font-size:13px;opacity:.6">사장님만</small></h3>
   <div class="range" id="range">
     <button data-r="today" class="on">오늘</button><button data-r="7d">7일</button><button data-r="month">이번 달</button><button data-r="all">전체</button><button data-r="custom">직접</button>
   </div>
@@ -357,11 +376,9 @@
   <div class="tblWrap"><table class="tbl" id="dayTbl"></table></div>
   <h3 class="dh sec">이력</h3>
   <div class="tblWrap hist"><table class="tbl" id="histTbl"></table></div>
-  <h3 class="dh sec">쿠폰 번호로 찾기</h3>
-  <div class="find"><input id="findIn" maxlength="6" autocapitalize="characters" autocomplete="off" placeholder="No. 6자리" aria-label="쿠폰 번호"><button id="findBtn">찾기</button></div>
-  <div class="findOut" id="findOut"></div>
   <button class="copyBtn" id="copyBtn">자료 복사 (엑셀·구글시트에 붙여넣기)</button>
   <textarea id="copyArea" readonly hidden aria-label="복사할 자료"></textarea>
+  </div>
   <button class="big" style="font-size:20px;background:var(--card);color:var(--ink)" onclick="location.hash='';">손님 화면으로</button>
 </section>
 
@@ -496,6 +513,10 @@ const demo = {
     const d=store.get("demo_db")||emptyDb(); const x=d.draws.find(x=>x.code===code.trim().toUpperCase());
     return x ? {found:true, ...x, today:x.day===kstDate()} : {found:false};
   },
+  open(){
+    const d=store.get("demo_db")||emptyDb();
+    return {role:"admin", rows:d.draws.filter(x=>x.day===kstDate() && !x.used && !isBlank(x.tier)).slice().reverse()};
+  },
   stats(){
     const d=store.get("demo_db")||emptyDb();
     const blank=isBlank;
@@ -520,6 +541,7 @@ const api = {
   stats:  (pin) => LIVE ? rpc("snack_stats",{p_pin:pin}) : demo.stats(),
   history:(pin,from,to) => LIVE ? rpc("snack_history",{p_pin:pin,p_from:from||null,p_to:to||null}) : demo.history(from,to),
   lookup: (code,pin) => LIVE ? rpc("snack_lookup",{p_code:code,p_pin:pin}) : demo.lookup(code),
+  open:   (pin) => LIVE ? rpc("snack_open",{p_pin:pin}) : demo.open(),
 };
 
 function ask(html, withInput){
@@ -849,17 +871,45 @@ $("staffBtn").onclick = async ()=>{
 };
 
 /* 사장님 화면 */
-let adminPin=null;
+let adminPin=null, role=null;
 async function openAdmin(){
   $("main").style.display="none"; $("admin").style.display="block";
   $("demoNote").style.display = LIVE ? "none" : "block";
   if(LIVE && !adminPin){
-    adminPin = await ask("<b>사장님 PIN</b>", true);
+    adminPin = await ask("<b>PIN</b><br><span style=\"font-size:13px;opacity:.7\">사장님·직원</span>", true);
     if(adminPin===null){ location.hash=""; return; }
   }
-  try{ await loadAdmin(); loadStock(); }
-  catch(e){ adminPin=null; await ask("PIN이 틀렸어요"); location.hash=""; }
+  try{
+    await loadOpen();
+    const owner = role==="admin";
+    $("adminTitle").textContent = owner ? "사장님 화면" : "직원 화면";
+    $("ownerOnly").style.display = owner ? "block" : "none";
+    if(owner) await loadAdmin();
+    loadStock();
+  }
+  catch(e){ adminPin=null; role=null; await ask("PIN이 틀렸어요"); location.hash=""; }
 }
+
+/* 오늘 안 쓴 쿠폰 (직원·사장님 같이) */
+async function loadOpen(){
+  const o = await api.open(adminPin); role = o.role;
+  const rows = o.rows||[];
+  $("openN").textContent = rows.length; $("openN").classList.toggle("zero", !rows.length);
+  $("openList").innerHTML = rows.length ? rows.map(x=>`<div class="oc"><div class="w"><span class="cd">${esc(x.code)}</span><br><b>${esc(x.tier)}</b> ${esc(x.prize)} · ${kstTime(x.created_at).slice(6)}</div><button data-code="${esc(x.code)}">사용</button></div>`).join("")
+    : `<div class="empty">없어요</div>`;
+  $("openList").querySelectorAll("button").forEach(b=>b.onclick=async ()=>{
+    b.disabled=true;
+    try{
+      const r=await api.redeem(b.dataset.code, adminPin);
+      if(r && r.ok===false){ toast(r.reason||"처리할 수 없어요"); b.disabled=false; return; }
+      toast(`${b.dataset.code} 사용 처리했어요`); refreshShop();
+    }catch(e){ toast("연결이 불안정해요"); b.disabled=false; }
+  });
+}
+function refreshShop(){ loadOpen().catch(()=>toast("불러오지 못했어요")); if(role==="admin") loadAdmin().catch(()=>{}); }
+$("openReload").onclick = refreshShop;
+// 화면을 켜 둔 채로 있으면 1분마다 새로 불러와요
+setInterval(()=>{ if(location.hash==="#admin" && role) loadOpen().catch(()=>{}); }, 60e3);
 
 /* 기간 필터 */
 let rangeKey="today";
@@ -943,7 +993,7 @@ async function findCoupon(){
     try{
       const r=await api.redeem(c.code, adminPin);
       if(r && r.ok===false){ toast(r.reason||"처리할 수 없어요"); return; }
-      toast("사용 처리했어요"); findCoupon(); loadAdmin().catch(()=>{});
+      toast("사용 처리했어요"); findCoupon(); refreshShop();
     }catch(e){ toast("연결이 불안정해요"); }
   };
 }
