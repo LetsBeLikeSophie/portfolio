@@ -270,6 +270,8 @@
   .openList .oc .cd{font-family:ui-monospace,Menlo,monospace;font-size:17px;font-weight:800;letter-spacing:2px}
   .openList .oc button{flex:none;padding:10px 14px;border-radius:999px;border:0;background:var(--point);color:#fff;font-weight:700;font-size:14px;cursor:pointer}
   .openList .empty{opacity:.55;font-size:14px;padding:6px 2px}
+  .find .cam{padding:0 12px;background:var(--card);color:var(--ink)}
+  .find .cam.busy{opacity:.5;pointer-events:none}
   .findOut{margin-top:10px}
   .findOut .card{background:var(--card);border:2px solid var(--ink);border-radius:12px;padding:12px 14px;font-size:14px;line-height:1.6}
   .findOut .card button{display:block;width:100%;margin-top:10px;padding:11px;border-radius:999px;border:0;background:var(--point);color:#fff;font-weight:700;font-size:15px;cursor:pointer}
@@ -354,7 +356,8 @@
   <div class="openHead"><h3 class="dh">오늘 안 쓴 쿠폰</h3><span class="openN" id="openN">0</span><button class="reload" id="openReload" aria-label="새로고침">↻</button></div>
   <div class="openList" id="openList"></div>
   <h3 class="dh sec">쿠폰 번호로 찾기</h3>
-  <div class="find"><input id="findIn" maxlength="6" autocapitalize="characters" autocomplete="off" placeholder="No. 6자리" aria-label="쿠폰 번호"><button id="findBtn">찾기</button></div>
+  <div class="find"><button class="cam" id="camBtn" aria-label="주문 사진으로 번호 읽기"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></button><input id="findIn" maxlength="6" autocapitalize="characters" autocomplete="off" placeholder="No. 6자리" aria-label="쿠폰 번호"><button id="findBtn">찾기</button></div>
+  <input type="file" id="camIn" accept="image/*" capture="environment" hidden>
   <div class="findOut" id="findOut"></div>
   <h3 class="dh sec">남은 샌드위치</h3>
   <div class="stockEdit">
@@ -871,7 +874,7 @@ $("staffBtn").onclick = async ()=>{
 };
 
 /* 사장님 화면 */
-let adminPin=null, role=null;
+let adminPin=null, role=null, openCodes=[];
 async function openAdmin(){
   $("main").style.display="none"; $("admin").style.display="block";
   $("demoNote").style.display = LIVE ? "none" : "block";
@@ -893,7 +896,7 @@ async function openAdmin(){
 /* 오늘 안 쓴 쿠폰 (직원·사장님 같이) */
 async function loadOpen(){
   const o = await api.open(adminPin); role = o.role;
-  const rows = o.rows||[];
+  const rows = o.rows||[]; openCodes = rows.map(x=>x.code);
   $("openN").textContent = rows.length; $("openN").classList.toggle("zero", !rows.length);
   $("openList").innerHTML = rows.length ? rows.map(x=>`<div class="oc"><div class="w"><span class="cd">${esc(x.code)}</span><br><b>${esc(x.tier)}</b> ${esc(x.prize)} · ${kstTime(x.created_at).slice(6)}</div><button data-code="${esc(x.code)}">사용</button></div>`).join("")
     : `<div class="empty">없어요</div>`;
@@ -998,6 +1001,50 @@ async function findCoupon(){
   };
 }
 $("findBtn").onclick=findCoupon;
+
+/* 배달 주문 사진 → 쿠폰 번호 자동 기입 (폰 안에서 글자 읽기, 틀리면 칸에서 고치기) */
+let ocrLib=null;
+const loadOcr = () => ocrLib || (ocrLib = new Promise((res,rej)=>{
+  const s=document.createElement("script"); s.src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js";
+  s.onload=()=>res(window.Tesseract); s.onerror=()=>{ ocrLib=null; rej(new Error("load")); }; document.head.appendChild(s);
+}));
+function shrink(file){   // 큰 사진은 줄이고 흑백으로 → 빨리·잘 읽혀요
+  return new Promise((res,rej)=>{ const img=new Image(); img.onload=()=>{
+    const k=Math.min(1,1600/Math.max(img.width,img.height)); const c=document.createElement("canvas");
+    c.width=Math.round(img.width*k); c.height=Math.round(img.height*k); const x=c.getContext("2d");
+    x.filter="grayscale(1) contrast(1.4)"; x.drawImage(img,0,0,c.width,c.height); URL.revokeObjectURL(img.src); res(c); };
+    img.onerror=rej; img.src=URL.createObjectURL(file); });
+}
+function codeCandidates(text){
+  const T=text.toUpperCase(), out=[];
+  const add=s=>{ if(/^[A-HJ-NP-Z2-9]{6}$/.test(s) && /[A-Z]/.test(s) && !out.includes(s)) out.push(s); };
+  (T.match(/NO[.\s:]*([A-Z0-9 ]{6,9})/g)||[]).forEach(m=>add(m.replace(/^NO[.\s:]*/,"").replace(/\s/g,"").slice(0,6)));  // "No. ABC123" 먼저
+  (T.match(/(?<![A-Z0-9])[A-Z0-9]{6}(?![A-Z0-9])/g)||[]).forEach(add);
+  (T.match(/(?<![A-Z0-9])(?:[A-Z0-9] ?){6}(?![A-Z0-9])/g)||[]).forEach(m=>add(m.replace(/\s/g,"")));  // 띄어 읽힌 경우
+  return out;
+}
+$("camBtn").onclick=()=>{ $("camIn").value=""; $("camIn").click(); };
+$("camIn").onchange=async ()=>{
+  const f=$("camIn").files[0]; if(!f) return;
+  const b=$("camBtn"); b.classList.add("busy"); $("findOut").innerHTML=`<div class="card">사진 읽는 중…</div>`;
+  try{
+    const [T,cv]=await Promise.all([loadOcr(), shrink(f)]);
+    const {data}=await T.recognize(cv,"eng");
+    const cands=codeCandidates(data.text||"").slice(0,8);
+    if(!cands.length){ $("findOut").innerHTML=`<div class="card">번호를 못 찾았어요. 직접 넣어 주세요</div>`; $("findIn").focus(); return; }
+    // 1) 오늘 안 쓴 쿠폰과 한 글자까지 달라도 맞춰요 (7↔T, 8↔B 같은 잘못 읽기)
+    try{ await loadOpen(); }catch(e){}
+    const diff=(a,b)=>[...a].filter((ch,i)=>ch!==b[i]).length;
+    let pick=null, best=2;
+    for(const c of cands) for(const o of openCodes){ const d=diff(c,o); if(d<best){ best=d; pick=o; } }
+    // 2) 아니면 실제 있는 번호(지난·사용된 것 포함)를 찾아요
+    if(!pick) for(const c of cands){ try{ const r=await api.lookup(c, adminPin); if(r && r.found){ pick=c; break; } }catch(e){} }
+    pick = pick || cands[0];
+    $("findIn").value=pick; await findCoupon();
+    if(cands.length>1) $("findOut").insertAdjacentHTML("beforeend", `<div class="howto" style="margin-top:6px">읽힌 번호: ${cands.map(esc).join(", ")} · 다르면 칸에서 고쳐서 찾기</div>`);
+  }catch(e){ $("findOut").innerHTML=`<div class="card">사진을 읽지 못했어요. 직접 넣어 주세요</div>`; }
+  finally{ b.classList.remove("busy"); }
+};
 $("findIn").onkeydown=e=>{ if(e.key==="Enter") findCoupon(); };
 function route(){
   if(location.hash==="#admin") openAdmin();
