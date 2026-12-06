@@ -305,7 +305,7 @@
     <div class="logo" id="logo">
       <div class="friends" id="friends"></div>
       <div class="txt" id="logoTxt" role="img" aria-label="오늘간식"></div>
-      <div class="tag">매장에서 QR 찍고 하루 한 번 뽑기</div>
+      <div class="tag">오늘 하루만 쓰는 쿠폰, 매일 한 장</div>
     </div>
   </header>
 
@@ -574,7 +574,7 @@ function renderHappy(){
 function renderStatic(){
   document.title = CONFIG.shopName+" 뽑기";
   $("testbar").style.display = CONFIG.testMode ? "block" : "none";
-  if(CONFIG.logo) $("logo").innerHTML = `<img src="${CONFIG.logo}" alt="${CONFIG.shopName}"><div class="tag">QR 찍고 하루 한 번 뽑기</div>`;
+  if(CONFIG.logo) $("logo").innerHTML = `<img src="${CONFIG.logo}" alt="${CONFIG.shopName}"><div class="tag">오늘 하루만 쓰는 쿠폰, 매일 한 장</div>`;
   // 전화 걸기 + 연락처 저장 (vCard)
   $("lkCall").href = "tel:"+CONFIG.phone.replace(/[^0-9+]/g,"");
   const vcf = ["BEGIN:VCARD","VERSION:3.0",`N:;${CONFIG.shopName};;;`,`FN:${CONFIG.shopName}`,`TEL;TYPE=WORK,VOICE:${CONFIG.phone}`,
@@ -648,7 +648,7 @@ function showCoupon(c, animate){
   fillUnder(c);
   const blank = isBlank(c.tier);
   $("sheet").style.display = "none";
-  $("cMeta").style.display = blank ? "none" : "block";
+  $("cMeta").style.display = "none";   // 안내 글은 로고 밑 한 줄로 대신
   $("cMeta").innerHTML = c.used ? `사용 완료된 쿠폰이에요` : (canDeliver(c.tier) ? `오늘(${c.day||kstDate()})만 · 매장은 화면 보여주기 · 배민은 번호를 요청사항에` : `오늘(${c.day||kstDate()})만 · 매장·포장에서 계산할 때 보여주세요`);
   $("staffBtn").style.display = (c.used||blank||needsScratch(c)) ? "none" : "block";
   if(!blank && !c.used) startClock(); else stopClock();
