@@ -204,22 +204,17 @@
   .shop a.map{display:block;margin-top:12px;text-align:center;padding:10px;border-radius:999px;background:var(--ink);color:var(--card);text-decoration:none;font-weight:700}
 
   /* 네이버·배민·인스타 */
-  .links{display:grid;grid-template-columns:1fr 1fr 52px;gap:8px;margin-top:22px}
-  .lk{display:flex;align-items:center;gap:8px;padding:10px 10px;border-radius:12px;text-decoration:none;color:var(--ink);
-    border:2px solid var(--ink);background:var(--card);min-width:0}
-  .lk .ic{flex:none;width:28px;height:28px;border-radius:8px;display:flex;align-items:center;justify-content:center;
-    color:#fff;font-family:"Jua",sans-serif;font-size:16px;line-height:1}
-  .lk .tx{display:flex;flex-direction:column;min-width:0;line-height:1.2}
-  .lk .tx b{font-size:15px}
-  .lk .tx small{font-size:11px;opacity:.7;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .lk.naver .ic{background:#03c75a}
-  .lk.baemin .ic{background:#2ac1bc;font-size:14px}
-  .lk.insta{justify-content:center;padding:0}
-  .lk.insta svg{width:24px;height:24px}
+  .links{display:grid;grid-template-columns:repeat(4,minmax(0,1fr)) minmax(0,1.9fr);gap:8px;margin-top:22px}
+  .lk{display:flex;align-items:center;justify-content:center;gap:6px;height:60px;border-radius:14px;text-decoration:none;color:#fff;
+    border:2px solid var(--ink);background:var(--card);min-width:0;font-family:"Jua",sans-serif;line-height:1}
+  .lk svg{width:28px;height:28px;flex:none}
+  .lk.naver{background:#03c75a;font-size:32px}
+  .lk.baemin{background:#2ac1bc;font-size:19px}
+  .lk.call{background:var(--point)}
+  .lk.insta{color:var(--ink)}
+  .lk.save{color:var(--ink);font-size:clamp(13px,4vw,16px);white-space:nowrap;gap:4px}
+  .lk.save svg{width:22px;height:22px}
   .lk:active{transform:scale(.97)}
-  .links2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
-  .lk.call .ic{background:var(--point)}
-  .lk.save .ic{background:var(--ink)}
   .shopLine{text-align:center;font-size:12.5px;opacity:.7;margin:12px 0 0;word-break:keep-all;line-height:1.6}
   .toast{position:fixed;left:50%;bottom:28px;transform:translate(-50%,20px);background:var(--ink);color:var(--card);
     padding:10px 18px;border-radius:999px;font-size:14px;font-weight:700;opacity:0;pointer-events:none;transition:.25s;z-index:11}
@@ -350,19 +345,13 @@
   </div>
 
   <div class="links">
-    <a class="lk naver" id="lkNaver" href="#" target="_blank" rel="noopener">
-      <span class="ic">N</span><span class="tx"><b>메뉴·주문</b><small id="naverSub"></small></span>
-    </a>
-    <a class="lk baemin" id="lkBaemin" href="#" target="_blank" rel="noopener">
-      <span class="ic">배</span><span class="tx"><b>배달</b><small>배민</small></span>
-    </a>
-    <a class="lk insta" id="insta" href="#" target="_blank" rel="noopener" aria-label="인스타그램 (문의·남은 샌드위치)">
+    <a class="lk naver" id="lkNaver" href="#" target="_blank" rel="noopener" aria-label="네이버">N</a>
+    <a class="lk baemin" id="lkBaemin" href="#" target="_blank" rel="noopener" aria-label="배달의민족">배민</a>
+    <a class="lk call" id="lkCall" href="#" aria-label="전화"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg></a>
+    <a class="lk insta" id="insta" href="#" target="_blank" rel="noopener" aria-label="인스타그램">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor"/></svg>
     </a>
-  </div>
-  <div class="links2">
-    <a class="lk call" id="lkCall" href="#"><span class="ic"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#fff" stroke-width="2.4"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg></span><span class="tx"><b>전화</b><small id="callNum"></small></span></a>
-    <a class="lk save" id="lkSave" href="#" download="오늘간식.vcf"><span class="ic"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#fff" stroke-width="2.4"><circle cx="10" cy="8" r="4"/><path d="M3 20a7 7 0 0 1 12-5M18 14v6M15 17h6"/></svg></span><span class="tx"><b>번호 저장</b><small>연락처에 추가</small></span></a>
+    <a class="lk save" id="lkSave" href="#" download="오늘간식.vcf"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="10" cy="8" r="4"/><path d="M3 20a7 7 0 0 1 12-5M18 14v6M15 17h6"/></svg>번호 저장</a>
   </div>
   <p class="shopLine" id="shopLine"></p>
 
@@ -424,7 +413,6 @@ const CONFIG = {
   logo: "",                                          // 로고 이미지 (비우면 글자 로고)
   instagramUrl: "",                                  // 인스타 (비우면 누를 때 '준비중' 토스트). 계정: https://www.instagram.com/wonju.todays.snack/
   naverUrl: "https://naver.me/Gah5jDZ8",            // 네이버 플레이스 (메뉴·미리 주문). 비우면 누를 때 '준비중' 토스트
-  naverSub: "미리 주문 할인",                    // 네이버 버튼 작은 글씨
   baeminUrl: "https://s.baemin.com/u6000QXyaIwuz",   // 배민 가게 링크. 비우면 누를 때 '준비중' 토스트
   happyHour: 15,                                     // 할인 시작 (오후 3시)
   // 가게 정보 (비워두면 '오시는 길' 칸이 안 보여요)
@@ -587,9 +575,8 @@ function renderStatic(){
   document.title = CONFIG.shopName+" 뽑기";
   $("testbar").style.display = CONFIG.testMode ? "block" : "none";
   if(CONFIG.logo) $("logo").innerHTML = `<img src="${CONFIG.logo}" alt="${CONFIG.shopName}"><div class="tag">QR 찍고 하루 한 번 뽑기</div>`;
-  $("naverSub").textContent = CONFIG.naverSub;
   // 전화 걸기 + 연락처 저장 (vCard)
-  $("lkCall").href = "tel:"+CONFIG.phone.replace(/[^0-9+]/g,""); $("callNum").textContent = CONFIG.phone;
+  $("lkCall").href = "tel:"+CONFIG.phone.replace(/[^0-9+]/g,"");
   const vcf = ["BEGIN:VCARD","VERSION:3.0",`N:;${CONFIG.shopName};;;`,`FN:${CONFIG.shopName}`,`TEL;TYPE=WORK,VOICE:${CONFIG.phone}`,
     CONFIG.address ? `ADR;TYPE=WORK:;;${CONFIG.address};;;;` : "", "URL:https://snack.itssophie.dev","END:VCARD"].filter(Boolean).join("\n");
   $("lkSave").href = "data:text/vcard;charset=utf-8,"+encodeURIComponent(vcf);
