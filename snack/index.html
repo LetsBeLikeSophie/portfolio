@@ -149,6 +149,11 @@
   .under .who{width:64px;height:64px;margin-bottom:2px}
   .under .who svg{width:100%;height:100%}
   .under .who.sad svg{filter:grayscale(1) brightness(1.15) contrast(.85);transform:rotate(-10deg) translateY(4px)}
+  .tipB{position:relative;display:inline-block;margin:0 0 9px;padding:4px 12px;border-radius:10px;background:var(--ink);color:#fff;
+    font-family:"Gowun Dodum",sans-serif;font-size:14px;font-weight:700;line-height:1.3;white-space:nowrap;animation:tipBob 2.4s ease-in-out infinite}
+  .tipB::after{content:"";position:absolute;left:50%;bottom:-6px;margin-left:-6px;border:6px solid transparent;border-bottom:0;border-top-color:var(--ink)}
+  .tipB[hidden]{display:none}
+  @keyframes tipBob{50%{transform:translateY(-3px)}}
   .under .prize{font-family:"Jua",sans-serif;font-size:28px;line-height:1.2;word-break:keep-all;color:var(--ink)}
   .under .code{display:inline-flex;align-items:center;gap:6px;margin-top:8px;padding:4px 10px 4px 12px;border:2px dashed var(--ink);border-radius:999px;
     background:#fff8;color:var(--ink);font-family:ui-monospace,Menlo,monospace;font-size:17px;font-weight:800;letter-spacing:2px;cursor:pointer;position:relative;z-index:3}
@@ -318,6 +323,7 @@
     <div class="under" id="under">
       <div class="who" id="cWho"></div>
       <div class="tier" id="cTier"></div>
+      <div class="tipB" id="cTip" hidden></div>
       <div class="prize" id="cPrize"></div>
       <button class="code" id="cCode" aria-label="쿠폰 번호 복사"></button>
       <div class="lbl" id="cNote" style="font-size:15px;margin-top:8px;opacity:.75"></div>
@@ -432,11 +438,11 @@ const CONFIG = {
 // items가 있는 등수는 뽑힐 때 그 안에서 하나가 랜덤으로 정해져요
 const PRIZES = [
   { tier:"1등", name:"핫도그 1개 무료",                 pct:1, delivery:true },
-  { tier:"2등", name:"음료 1+1",                        pct:3, label:"음료 1+1 (같은 음료로)", note:"같은 음료로만 돼요", delivery:true },
+  { tier:"2등", name:"음료 1+1",                        pct:3, label:"음료 1+1 (같은 음료로)", tip:"같은 음료로만", delivery:true },
   { tier:"3등", name:"샌드위치 사면 아메리카노 무료",   pct:8, delivery:true },
-  { tier:"4등", name:"음료 1잔 500원 할인",             pct:15 },
+  { tier:"4등", name:"음료 1잔 500원 할인",             pct:15, tip:"매장·포장만" },
   // items가 있으면 뜯은 다음 한 번 더 긁어서 어떤 메뉴인지 확인해요
-  { tier:"5등", name:"{item} 500원 할인",               pct:33, label:"메뉴 하나 500원 할인 (긁어서 확인!)",
+  { tier:"5등", name:"{item} 500원 할인",               pct:33, tip:"매장·포장만", label:"메뉴 하나 500원 할인 (긁어서 확인!)",
     items:["고구마라떼 1잔","녹차라떼 1잔","딸기라떼 1잔","복숭아 아이스티 1잔","레모네이드 1잔",
            "샌드위치","핫도그"] },
   // 황금: 1등처럼 요란하게 터지지만 아무 일도 안 일어나는 결과 (재미용, 쿠폰 없음)
@@ -674,7 +680,9 @@ function fillUnder(c){
   $("cCode").classList.toggle("nocopy", !copyable); $("cCode").disabled = !copyable;
   $("cCode").innerHTML = !copyable ? `No. ${c.code}` : `No. ${c.code}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></svg>`;
   $("cCode").dataset.code = c.code; $("cCode").classList.remove("copied"); $("cCode").hidden = blank;
-  $("cNote").textContent = gold ? "…그뿐. 아무 일도 일어나지 않았어요" : blank ? "" : (P.note||"");
+  $("cNote").textContent = gold ? "…그뿐. 아무 일도 일어나지 않았어요" : "";
+  // 쿠폰마다 꼭 알아야 할 것만 말풍선으로
+  $("cTip").textContent = (!blank && !c.used && P.tip) || ""; $("cTip").hidden = !$("cTip").textContent;
   $("cNote").classList.remove("later");
   if(needsScratch(c)) setupScratch(c);
   else if(P.items && !blank){ $("cPrize").innerHTML = `<span class="scr done"><span class="it">${itemOf(c)}</span></span><br>${OFF500}`; }
