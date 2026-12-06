@@ -337,7 +337,7 @@
   <div class="meta" id="cMeta"></div>
 
   <button class="big" id="drawBtn">오늘 장 뜯기!</button>
-  <p class="hint" id="hint">하루에 한 번</p>
+  <p class="hint" id="hint"></p>
 
   <div class="receipt">
     <h3>쿠폰 안내</h3>
@@ -653,7 +653,7 @@ function showCoupon(c, animate){
   $("staffBtn").style.display = (c.used||blank||needsScratch(c)) ? "none" : "block";
   if(!blank && !c.used) startClock(); else stopClock();
   $("drawBtn").disabled = true; $("drawBtn").textContent = c.used ? "오늘 쿠폰 사용 완료" : "오늘은 이미 뜯었어요";
-  $("hint").textContent = "내일 또 와서 뜯어주세요";
+  $("hint").textContent = "";
   if(CONFIG.testMode){ $("drawBtn").disabled=false; $("drawBtn").textContent="새 장 붙이기 (테스트)"; $("hint").textContent="테스트 모드라 계속 뽑을 수 있어요"; }
   store.set("gacha_last", {...c, day:c.day||kstDate()});
   if(animate && c.tier==="1등") confetti(140, ["#e5733a","#3546a8","#2e5a3d","#ffc83d"]);
@@ -674,7 +674,7 @@ function fillUnder(c){
   $("cCode").classList.toggle("nocopy", !copyable); $("cCode").disabled = !copyable;
   $("cCode").innerHTML = !copyable ? `No. ${c.code}` : `No. ${c.code}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></svg>`;
   $("cCode").dataset.code = c.code; $("cCode").classList.remove("copied"); $("cCode").hidden = blank;
-  $("cNote").textContent = gold ? "…그뿐. 아무 일도 일어나지 않았어요" : blank ? "내일 또 뜯어보세요" : (P.note||"");
+  $("cNote").textContent = gold ? "…그뿐. 아무 일도 일어나지 않았어요" : blank ? "" : (P.note||"");
   $("cNote").classList.remove("later");
   if(needsScratch(c)) setupScratch(c);
   else if(P.items && !blank){ $("cPrize").innerHTML = `<span class="scr done"><span class="it">${itemOf(c)}</span></span><br>${OFF500}`; }
@@ -690,7 +690,6 @@ function confetti(n, cs){
     e.style.animationDuration=(1.4+Math.random()*1.2)+"s"; e.style.animationDelay=Math.random()*.5+"s"; box.appendChild(e); }
   setTimeout(()=>box.innerHTML="",3200);
 }
-const BLANK_LINES = ["오늘은 그냥 간식 드세요","꽝! 그래도 간식은 맛있어요","내일의 나에게 맡기기","아깝다! 내일 또 뜯어봐요"];
 const GLOW = { gold:"#ffc83d", red:"#e5733a", white:"#ffffff" };
 function rarity(c){ const n=parseInt(c.tier); if(n<=2) return "gold"; if(n<=4) return "red"; return "white"; }
 function vibe(p){ try{ navigator.vibrate && navigator.vibrate(p); }catch(e){} }
@@ -753,8 +752,6 @@ function reveal(c){
   const u=$("under"); u.classList.add("revealed");
   const r = rarity(c), blank = isBlank(c.tier), gold = c.tier==="황금";
   showCoupon(c, false);
-  if(c.already) $("cNote").textContent = "오늘 이미 뽑은 쿠폰이에요";
-  else if(blank && !gold) $("cNote").textContent = BLANK_LINES[Math.floor(Math.random()*BLANK_LINES.length)];
   ["cTier","cPrize","cWho"].forEach(id=>{ const e=$(id); e.classList.remove("slam","pop","mega","ggwang","jump"); void e.offsetWidth; });
   document.querySelectorAll(".cheer,.spark").forEach(e=>e.remove());
   if(gold){
@@ -796,7 +793,7 @@ function itemOf(c){ return c.item || String(c.prize||"").replace(/ ?(1잔 )?500�
 function needsScratch(c){ const P=PRIZES.find(x=>x.tier===c.tier)||{}; return !!(P.items && !c.scratched && !c.used); }
 function setupScratch(c){
   $("cPrize").innerHTML = `<span class="scr" id="scr"><span class="it">${itemOf(c)}</span><canvas id="scrC"></canvas></span><br>${OFF500}`;
-  $("cNote").textContent = "메뉴 칸을 손가락으로 긁어보세요";
+  $("cNote").textContent = "";
   requestAnimationFrame(()=>{
     const cv=$("scrC"); if(!cv) return; const r={width:cv.offsetWidth, height:cv.offsetHeight}; const dpr=window.devicePixelRatio||1;  // 애니메이션 중 크기 말고 실제 크기로
     cv.width=Math.max(1,r.width*dpr); cv.height=Math.max(1,r.height*dpr);
@@ -815,7 +812,7 @@ function setupScratch(c){
     const cleared=()=>{ const d=x.getImageData(0,0,cv.width,cv.height).data; let n=0,t=0; for(let i=3;i<d.length;i+=32){ t++; if(d[i]===0) n++; } return n/t; };
     let finished=false;
     const finish=()=>{ if(finished) return; finished=true; down=false; $("scr").classList.add("done");
-      $("cNote").textContent="오늘 이 메뉴 500원 할인!"; vibe(40);
+      vibe(40);
       const ic=itemChar(itemOf(c)); if(ic){ $("cWho").innerHTML=CHAR[ic](); $("cWho").classList.remove("jump"); void $("cWho").offsetWidth; $("cWho").classList.add("jump"); } confetti(30,["#e5733a","#3546a8","#2e5a3d"]);
       const last=store.get("gacha_last"); if(last){ last.scratched=true; store.set("gacha_last",last); }
       c.scratched=true; $("staffBtn").style.display="block"; };
