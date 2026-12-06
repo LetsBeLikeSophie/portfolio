@@ -494,6 +494,7 @@ async function rpc(fn, args){
   });
   const j = await r.json().catch(()=>null);
   if(!r.ok) throw new Error((j && j.message) || "서버 오류");
+  if(j && j.error){ const e=new Error(j.error); e.user=true; throw e; }   // PIN 틀림·잠김, 뽑기 제한 등
   return j;
 }
 
@@ -632,7 +633,7 @@ function bump(d){ const i=$("stockIn"); i.value=Math.max(0,(parseInt(i.value)||0
 $("stockSave").onclick = async ()=>{
   const n=Math.max(0,parseInt($("stockIn").value)||0);
   try{ await api.setStock(n, adminPin); $("stockSave").textContent="저장됨"; setTimeout(()=>$("stockSave").textContent="저장",1200); loadStock(); }
-  catch(e){ await ask("저장이 안 됐어요. 다시 눌러주세요"); }
+  catch(e){ await ask(e.user ? e.message : "저장이 안 됐어요. 다시 눌러주세요"); }
 };
 
 /* 쿠폰 화면 실시간 시계 */
@@ -722,10 +723,10 @@ function startDraw(){
   if(CONFIG.testMode && $("sheet").style.display==="none") resetSheet();
   busy=true; btn.disabled=true; btn.textContent="두근두근...";
   pending = Promise.resolve().then(()=>api.draw()).then(c=>{ result=c; fillUnder(c); return c; });
-  pending.catch(()=>{
+  pending.catch(e=>{
     busy=false; pending=null; setPull(0,true);
     btn.disabled=false; btn.textContent="다시 뜯기";
-    $("hint").textContent="연결이 불안정해요. 잠시 후 다시 눌러주세요";
+    $("hint").textContent=(e&&e.user)? e.message : "연결이 불안정해요. 잠시 후 다시 눌러주세요";
   });
   return true;
 }
@@ -923,7 +924,7 @@ async function openAdmin(){
     if(owner) await loadAdmin();
     loadStock();
   }
-  catch(e){ adminPin=null; role=null; await ask("PIN이 틀렸어요"); location.hash=""; }
+  catch(e){ adminPin=null; role=null; await ask(e.user ? e.message : "연결이 불안정해요"); location.hash=""; }
 }
 
 /* 오늘 안 쓴 쿠폰 (직원·사장님 같이) */
@@ -1017,7 +1018,7 @@ async function loadAdmin(){
 async function findCoupon(){
   const code=$("findIn").value.trim().toUpperCase(); if(!code) return;
   $("findOut").innerHTML="";
-  let c; try{ c=await api.lookup(code, adminPin); }catch(e){ toast("찾지 못했어요"); return; }
+  let c; try{ c=await api.lookup(code, adminPin); }catch(e){ toast(e.user ? e.message : "찾지 못했어요"); return; }
   if(!c || !c.found){ $("findOut").innerHTML=`<div class="card">없는 번호예요</div>`; return; }
   const state = c.used ? `<span class="ok">✓ 사용완료</span> ${kstTime(c.used_at)}`
     : isBlank(c.tier) ? "쿠폰 없는 결과" : !c.today ? "지난 쿠폰 (못 써요)" : "아직 안 씀";
