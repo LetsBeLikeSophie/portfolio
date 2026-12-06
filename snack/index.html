@@ -152,6 +152,7 @@
   .under .code svg{width:16px;height:16px;flex:none;opacity:.7}
   .under .code.copied{border-style:solid;border-color:var(--green);color:var(--green)}
   .under.used .code{opacity:.4;pointer-events:none}
+  .under .code.nocopy{border:0;background:none;font-size:12px;font-weight:400;opacity:.6;cursor:default;padding:0}
   .under .stamp{display:none;position:absolute;top:50%;left:50%;transform:translate(-50%,-50%) rotate(-14deg);
     border:5px double var(--point);color:var(--point);font-family:"Jua",sans-serif;font-size:36px;padding:2px 14px;border-radius:10px;white-space:nowrap;background:#fffaf0e6;z-index:2}
   .under.used .stamp{display:block}
@@ -411,12 +412,12 @@ const CONFIG = {
   shopName: "오늘간식",
   logo: "",                                          // 로고 이미지 (비우면 글자 로고)
   instagramUrl: "https://www.instagram.com/wonju.todays.snack/",   // 문의·남은 샌드위치 확인용
-  naverUrl: "",                                      // 네이버 플레이스 (메뉴·미리 주문). 비우면 누를 때 '준비중' 토스트
+  naverUrl: "https://naver.me/Gah5jDZ8",            // 네이버 플레이스 (메뉴·미리 주문). 비우면 누를 때 '준비중' 토스트
   naverSub: "미리 주문 할인",                    // 네이버 버튼 작은 글씨
-  baeminUrl: "",                                     // 배민 가게 링크. 비우면 누를 때 '준비중' 토스트
+  baeminUrl: "https://s.baemin.com/u6000QXyaIwuz",   // 배민 가게 링크. 비우면 누를 때 '준비중' 토스트
   happyHour: 15,                                     // 할인 시작 (오후 3시)
   // 가게 정보 (비워두면 '오시는 길' 칸이 안 보여요)
-  address: "",                                       // 예: "강원 원주시 ○○로 12, 1층"
+  address: "원주시 남원로 659-2 102호",              // 짧게 (자세한 건 네이버 지도)
   where: "남부시장 근처",                             // 주소 대신 짧게 보여줄 위치
   openDate: "12월 8일 (화) 오픈",                    // 오픈 전 안내 (오픈 후엔 "" 로)
   openHour: 0, closeHour: 0,                         // 예: 9, 20 (둘 다 0이면 영업시간 안 보임)
@@ -667,7 +668,9 @@ function fillUnder(c){
   $("cTier").style.display = (blank && !gold) ? "none" : "";
   $("cPrize").textContent = gold ? `황금 ${CHAR_NAME[gc]}가 나왔다!` : blank ? "꽝!" : c.prize;
   // 쿠폰 번호: 누르면 복사 → 배민 요청사항에 붙여넣기
-  $("cCode").innerHTML = `No. ${c.code}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></svg>`;
+  const copyable = canDeliver(c.tier);
+  $("cCode").classList.toggle("nocopy", !copyable); $("cCode").disabled = !copyable;
+  $("cCode").innerHTML = !copyable ? `No. ${c.code}` : `No. ${c.code}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></svg>`;
   $("cCode").dataset.code = c.code; $("cCode").classList.remove("copied"); $("cCode").hidden = blank;
   $("cNote").textContent = gold ? "…그뿐. 아무 일도 일어나지 않았어요" : blank ? "내일 또 뜯어보세요" : (P.note||"");
   $("cNote").classList.remove("later");
