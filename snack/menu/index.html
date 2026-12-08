@@ -62,6 +62,10 @@
   .chips button[aria-selected="true"]{background:var(--ink);color:#fff}
   .soon{text-align:center;font-size:20px;color:var(--soft);padding:60px 0}
   [hidden]{display:none!important}
+  .foodNote{margin-top:26px}
+  .foodNote .deal{display:inline-block;font-size:22px;margin:0;border-bottom:4px solid var(--point);padding-bottom:2px}
+  .foodNote .group{font-size:20px;margin:16px 0 0}
+  .foodNote .group a{display:block;font-family:system-ui,sans-serif;font-size:15px;color:var(--soft);text-decoration:none;margin-top:4px}
 </style>
 </head>
 <body>
@@ -87,6 +91,10 @@
   </nav>
   <div class="grid" id="menu"></div>
   <p class="soon" id="soon" hidden>준비중이에요</p>
+  <div class="foodNote" id="foodNote" hidden>
+    <p class="deal">샌드위치 주문 시 음료 500원 할인</p>
+    <p class="group">단체 주문 환영 <a href="tel:0338130440">하루 전 전화 주세요 · 033-813-0440</a></p>
+  </div>
   <div class="add" id="add" aria-label="추가">
     <div>샷 추가<b>+500</b></div>
     <div>우유 추가<b>+500</b></div>
@@ -133,7 +141,20 @@ const MENU = [
     ["식혜|238ml","Sikhye",1500,null] ]},
 ];
 // 푸드: 위와 같은 모양으로. 예) { ko:"핫도그", en:"Hotdog", cols:["가격"], items:[["오리지널 핫도그","Original Hotdog",2500]] }
-const FOOD = [];
+const FOOD = [
+  { ko:"샌드위치", en:"Sandwich", cols:[""], items:[
+    ["햄치즈 샌드위치","Ham & Cheese",6000],
+    ["치킨텐더 샌드위치","Crispy Chicken Tender",6500],
+    ["게살 샌드위치","Crab Salad",6500],
+    ["에그 샌드위치","Egg Salad",5500] ]},
+  { ko:"분식", en:"Korean Snacks", cols:[""], items:[
+    ["떡볶이|+ 김말이 2개","Tteokbokki & Fried Seaweed Rolls",5500],
+    ["핫도그","Corn Dog",2800],
+    ["치즈핫도그","Mozzarella Corn Dog",3800],
+    ["감자핫도그","Potato Corn Dog",3800],
+    ["회오리감자","Tornado Potato",3800],
+    ["소떡소떡","Sausage & Rice Cake Skewer",3500] ]},
+];
 const won = v => v==null ? `<span class="p x">—</span>` : `<span class="p">${v.toLocaleString("ko-KR")}</span>`;
 const render = list => list.map(s => `
   <section class="${s.cols.length===1?"one":""}">
@@ -149,7 +170,8 @@ function show(tab){
   $("menu").innerHTML = render(list);
   $("soon").hidden = list.length > 0;
   $("add").hidden = food;
-  document.querySelector("h1").textContent = food ? "FOOD MENU" : "DRINK MENU";
+  $("foodNote").hidden = !food;
+  document.querySelector("h1").textContent = food ? "SNACK MENU" : "DRINK MENU";
   document.querySelectorAll(".chips button").forEach(b => b.setAttribute("aria-selected", b.dataset.tab===tab));
   history.replaceState(null, "", food ? "#food" : location.pathname);
 }
