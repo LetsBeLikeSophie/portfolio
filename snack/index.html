@@ -347,7 +347,7 @@
 
   <div class="receipt">
     <h3>쿠폰 안내</h3>
-    <p class="note">· 1~3등은 배민 배달도 돼요: 번호 눌러 복사 → 요청사항에 붙여넣기<br>· 4~6등은 매장·포장만<br>· 쿠폰은 뽑은 날 하루만 써요<br>· 1인 1일 1회 · 다른 할인과 같이 못 써요<br>· 매장에선 계산할 때 이 화면을 보여주세요 (캡처한 화면은 안 돼요)</p>
+    <p class="note">· 1~3등은 배민 배달도 돼요: 번호 눌러 복사 → 요청사항에 붙여넣기<br>· 4~6등은 매장·포장만<br>· 쿠폰은 뽑은 날 하루만 써요<br>· 1인 1일 1회 · 가게 근처에서만 뽑을 수 있어요<br>· 다른 할인과 같이 못 써요<br>· 매장에선 계산할 때 이 화면을 보여주세요 (캡처한 화면은 안 돼요)</p>
   </div>
 
   <div class="links">
@@ -552,7 +552,7 @@ const demo = {
 };
 const api = {
   log:    (src) => LIVE ? rpc("snack_log_visit",{p_device:deviceId, p_source:src}) : demo.log(src),
-  draw:   () => LIVE ? rpc("snack_draw",{p_device:deviceId}) : demo.draw(),
+  draw:   (g) => LIVE ? rpc("snack_draw",{p_device:deviceId, p_lat:g&&g.lat, p_lng:g&&g.lng, p_acc:g&&g.acc}) : demo.draw(),
   redeem: (code,pin) => LIVE ? rpc("snack_redeem",{p_code:code,p_pin:pin}) : demo.redeem(code),
   getStock: () => LIVE ? rpc("snack_get_stock",{}) : demo.getStock(),
   setStock: (n,pin) => LIVE ? rpc("snack_set_stock",{p_n:n,p_pin:pin}) : demo.setStock(n),
@@ -717,12 +717,32 @@ function resetSheet(){
   result=null; pending=null; pull=0; ripping=false;
 }
 
+// 가게 근처에서만 뽑기: 폰 위치 (손님이 허용해야 함, 위치는 저장 안 하고 서버가 거리만 재요)
+function getLoc(){
+  return new Promise((res,rej)=>{
+    const fail=m=>{ const e=new Error(m); e.user=true; rej(e); };
+    if(!navigator.geolocation) return fail("이 브라우저는 위치를 못 써요");
+    navigator.geolocation.getCurrentPosition(
+      p=>res({lat:p.coords.latitude, lng:p.coords.longitude, acc:p.coords.accuracy}),
+      err=>fail(err.code===1 ? "위치를 허용해야 뜯을 수 있어요 · 브라우저 설정에서 위치 허용" : "위치를 못 찾았어요. 다시 눌러주세요"),
+      {enableHighAccuracy:true, timeout:12000, maximumAge:30000});
+  });
+}
+async function askGeo(){
+  if(!LIVE || store.get("geo_ok")) return true;
+  try{ const s=await navigator.permissions.query({name:"geolocation"}); if(s.state==="granted"){ store.set("geo_ok",1); return true; } }catch(e){}
+  await ask(`<b>📍 위치 확인</b><br><span style="font-size:13px;opacity:.7">가게 근처에서만 뜯을 수 있어요<br>다음 창에서 위치를 허용해 주세요</span>`);
+  store.set("geo_ok",1); return true;
+}
+
 function startDraw(){
   if(pending) return true;
   const btn=$("drawBtn"); if(btn.disabled && !busy) return false;
+  if(LIVE && !store.get("geo_ok")){ askGeo().then(()=>autoPull()); return false; }
   if(CONFIG.testMode && $("sheet").style.display==="none") resetSheet();
   busy=true; btn.disabled=true; btn.textContent="두근두근...";
-  pending = Promise.resolve().then(()=>api.draw()).then(c=>{ result=c; fillUnder(c); return c; });
+  btn.textContent = LIVE ? "📍 위치 확인 중..." : "두근두근...";
+  pending = (LIVE ? getLoc() : Promise.resolve(null)).then(g=>{ btn.textContent="두근두근..."; return api.draw(g); }).then(c=>{ result=c; fillUnder(c); return c; });
   pending.catch(e=>{
     busy=false; pending=null; setPull(0,true);
     btn.disabled=false; btn.textContent="다시 뜯기";
