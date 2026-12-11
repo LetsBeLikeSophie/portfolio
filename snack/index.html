@@ -418,7 +418,7 @@ const CONFIG = {
   address: "원주시 남원로 659-2 102호",              // 짧게 (자세한 건 네이버 지도)
   where: "남부시장 근처",                             // 주소 대신 짧게 보여줄 위치
   openDate: "",                    // 오픈 전 안내 (오픈 후엔 "" 로)
-  openHour: 0, closeHour: 0,                         // 예: 9, 20 (둘 다 0이면 영업시간 안 보임)
+  openHour: 9, closeHour: 19.5,                      // 예: 9, 19.5 = 9:00~19:30 (둘 다 0이면 영업시간 안 보임)
   closedDays: "",                                    // 예: "매주 일요일"
   phone: "033-813-0440",
   happyText: "남은 샌드위치 할인 중",
@@ -471,7 +471,9 @@ function kstNow(){ return new Date(Date.now() + 9*3600e3); }
 function kstDate(){ return kstNow().toISOString().slice(0,10); }
 function kstHour(){ return kstNow().getUTCHours(); }
 const hasHours = () => !!(CONFIG.openHour || CONFIG.closeHour);
-const isOpen = () => !hasHours() || (kstHour() >= CONFIG.openHour && kstHour() < CONFIG.closeHour);
+const kstH = () => { const n=kstNow(); return n.getUTCHours()+n.getUTCMinutes()/60; };
+const hm = x => `${Math.floor(x)}:${String(Math.round(x%1*60)).padStart(2,"0")}`;
+const isOpen = () => !hasHours() || (kstH() >= CONFIG.openHour && kstH() < CONFIG.closeHour);
 
 let deviceId = store.get("gacha_device");
 if(!deviceId){
@@ -592,7 +594,7 @@ function renderShop(){
   const parts=[];
   if(CONFIG.openDate) parts.push(`<b>${CONFIG.openDate}</b>`);
   if(CONFIG.address || CONFIG.where) parts.push(CONFIG.address || CONFIG.where);
-  if(hasHours()) parts.push(`${CONFIG.openHour}:00–${CONFIG.closeHour}:00` + (isOpen() ? "" : " (준비 중)"));
+  if(hasHours()) parts.push(`${hm(CONFIG.openHour)}–${hm(CONFIG.closeHour)}` + (isOpen() ? "" : " (영업 종료)"));
   if(CONFIG.closedDays) parts.push(CONFIG.closedDays+" 휴무");
   $("shopLine").innerHTML = parts.join(" · ");
 }
