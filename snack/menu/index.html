@@ -13,7 +13,7 @@
   *{box-sizing:border-box}
   html,body{margin:0;background:var(--bg);color:var(--ink);font-family:"Jua",system-ui,sans-serif;-webkit-text-size-adjust:100%}
   .wrap{max-width:1180px;margin:0 auto;padding:28px 18px 40px}
-  header{display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;margin-bottom:18px}
+  header{display:flex;align-items:center;justify-content:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:12px}
   h1{font-family:"Archivo Black",sans-serif;font-weight:400;font-size:clamp(34px,8vw,72px);line-height:1;margin:0;letter-spacing:-.5px}
   .brand{display:flex;align-items:center;gap:8px}
   .brand .logo svg{display:block;height:44px;width:auto}
@@ -50,11 +50,11 @@
   .card:active{transform:scale(.98)}
   .card.hot{background:var(--point);border-color:var(--point);color:#fff}
   .card.hot .go,.card.hot small{color:#fff}
-  .open{display:flex;justify-content:center;flex-wrap:wrap;gap:6px;margin:-6px 0 8px}
+  .open{display:flex;justify-content:flex-start;flex-wrap:wrap;gap:6px;margin:0 0 6px}
   .open .sale,.open.on .sale{display:none;background:#fdeee4;color:var(--point)}
   .open .sale::before,.open.on .sale::before{background:var(--point);box-shadow:0 0 0 4px #e5733a33}
   .open.sale .sale,.open.on.sale .sale{display:inline-flex}
-  .open span{display:inline-flex;align-items:center;gap:7px;font-size:16px;padding:6px 14px;border-radius:999px;background:#f1ece6;color:var(--soft)}
+  .open span{display:inline-flex;align-items:center;gap:7px;font-size:14px;padding:5px 12px;border-radius:999px;background:#f1ece6;color:var(--soft)}
   .open span::before{content:"";width:9px;height:9px;border-radius:50%;background:#b9ada2}
   .open.on span{background:#e7f5ea;color:#2e7d4a}
   .open.on span::before{background:#2fb35a;box-shadow:0 0 0 4px #2fb35a33}
@@ -194,7 +194,7 @@ $("addr").textContent = SHOP.address;
 $("visit").href = SHOP.naverUrl;
 $("tel").textContent = SHOP.phone;
 // 영업 중 / 영업 종료 / 휴무 / 마감할인 (한국 시간 기준, 1분마다 다시 봄)
-const ampm = x => { const h=Math.floor(x), m=Math.round(x%1*60); return `${h<12?"오전":"오후"} ${h%12||12}시${m?` ${m}분`:""}`; };
+const ampm = x => { const h=Math.floor(x), m=Math.round(x%1*60); return `${h<12?"오전":"오후"} ${h%12||12}${m?`:${String(m).padStart(2,"0")}`:"시"}`; };
 function renderOpen(){
   const n=new Date(Date.now()+9*3600e3), t=n.getUTCHours()+n.getUTCMinutes()/60;
   const d=n.getUTCDay(), off=SHOP.off.includes(d), on = !off && t>=SHOP.open && t<SHOP.close;
@@ -204,7 +204,7 @@ function renderOpen(){
   $("open").classList.toggle("on", on);
   $("open").classList.toggle("sale", on && t>=SHOP.sale);
   $("openTxt").textContent = on ? `영업 중 · ${ampm(SHOP.close)}까지` : `${off?"오늘 휴무":"영업 종료"} · ${when}${ampm(SHOP.open)} 오픈`;
-  $("saleTxt").textContent = "샌드위치 마감할인 중";
+  $("saleTxt").textContent = "샌드위치 마감할인";
 }
 renderOpen(); setInterval(renderOpen, 60e3);
 </script>
