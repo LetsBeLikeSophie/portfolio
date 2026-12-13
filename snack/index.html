@@ -192,6 +192,13 @@
   .receipt .row > span:first-child{min-width:0}
   .receipt .row b{color:var(--tc,var(--point));font-family:"Jua",sans-serif;font-weight:400;font-size:16px;margin-right:4px}
   .receipt .row .p{font-family:ui-monospace,Menlo,monospace;font-weight:700;font-variant-numeric:tabular-nums}
+  .rules{display:grid;grid-template-columns:auto 1fr;gap:0 14px;margin:4px 0 0}
+  .rules dt,.rules dd{padding:10px 0;border-top:1px dashed #e6d9cc;margin:0}
+  .rules dt:first-of-type,.rules dt:first-of-type+dd{border-top:0}
+  .rules dt{font-family:"Jua",sans-serif;font-size:15px;color:#8a6a58;white-space:nowrap}
+  .rules dt.hi{color:var(--point)}
+  .rules dd{font-size:15px;line-height:1.4;word-break:keep-all}
+  .rules dd small{display:block;font-size:12.5px;color:#8a6a58;margin-top:2px}
   .receipt .note{margin:10px 0 0;font-size:12px;opacity:.65;line-height:1.6}
 
   /* 가게 정보 */
@@ -341,7 +348,14 @@
 
   <div class="receipt">
     <h3>쿠폰 안내</h3>
-    <p class="note">· 1~3등은 배민 배달도 돼요: 번호 눌러 복사 → 요청사항에 붙여넣기<br>· 4~6등은 매장·포장만<br>· 쿠폰은 뽑은 날 하루만 써요<br>· 1인 1일 1회 · 가게 근처에서만 뽑을 수 있어요<br>· 다른 할인과 같이 못 써요<br>· 매장에선 계산할 때 이 화면을 보여주세요 (캡처한 화면은 안 돼요)</p>
+    <dl class="rules">
+      <dt class="hi">1~3등</dt><dd>배민 배달도 돼요<small>번호 눌러 복사 → 요청사항에 붙여넣기</small></dd>
+      <dt class="hi">4~6등</dt><dd>매장·포장만</dd>
+      <dt>기간</dt><dd>뽑은 날 하루만</dd>
+      <dt>횟수</dt><dd>1인 1일 1회<small>가게 근처에서만 뽑을 수 있어요</small></dd>
+      <dt>매장</dt><dd>계산할 때 이 화면 보여주기<small>캡처한 화면은 안 돼요</small></dd>
+      <dt>할인</dt><dd>다른 할인과 같이 못 써요</dd>
+    </dl>
   </div>
 
   <a class="icard" id="visit" href="https://naver.me/Gah5jDZ8" target="_blank" rel="noopener"><span class="ic">📍</span><span class="t">오시는 길<small id="shopLine"></small></span><span class="go">→</span></a>
