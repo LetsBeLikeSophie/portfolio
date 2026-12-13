@@ -417,6 +417,7 @@ const CONFIG = {
   openHour: 9, closeHour: 19.5,                      // 예: 9, 19.5 = 9:00~19:30 (둘 다 0이면 영업시간 안 보임)
   closedDays: "월요일",                              // 보이는 글자
   closedDow: [1],                                    // 쉬는 요일 (0=일 1=월 … 6=토)
+  showHours: false,                                  // 영업시간 글자 보이기 (시간 정해지면 true)
   phone: "033-813-0440",
   happyText: "샌드위치 마감할인 중",
   // 서버(Supabase) 연결 정보. 비워두면 미리보기 모드로 돌아가요.
@@ -592,7 +593,8 @@ function renderShop(){
   const parts=[];
   if(CONFIG.openDate) parts.push(`<b>${CONFIG.openDate}</b>`);
   if(CONFIG.address || CONFIG.where) parts.push(CONFIG.address || CONFIG.where);
-  if(hasHours()) parts.push(`${hm(CONFIG.openHour)}–${hm(CONFIG.closeHour)}` + (isOff() ? " (오늘 휴무)" : isOpen() ? "" : " (영업 종료)"));
+  if(CONFIG.showHours && hasHours()) parts.push(`${hm(CONFIG.openHour)}–${hm(CONFIG.closeHour)}` + (isOpen() ? "" : " (영업 종료)"));
+  if(isOff()) parts.push("오늘 휴무");
   if(CONFIG.closedDays && !isOff()) parts.push(CONFIG.closedDays+" 휴무");
   $("shopLine").innerHTML = parts.join(" · ");
 }

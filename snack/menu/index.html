@@ -51,13 +51,12 @@
   .card.hot{background:var(--point);border-color:var(--point);color:#fff}
   .card.hot .go,.card.hot small{color:#fff}
   .open{display:flex;justify-content:flex-start;flex-wrap:wrap;gap:6px;margin:0 0 6px}
-  .open .sale,.open.on .sale{display:none;background:#fdeee4;color:var(--point)}
-  .open .sale::before,.open.on .sale::before{background:var(--point);box-shadow:0 0 0 4px #e5733a33}
-  .open.sale .sale,.open.on.sale .sale{display:inline-flex}
+  .open .sale{display:none;background:#fdeee4;color:var(--point)}
+  .open .sale::before{background:var(--point);box-shadow:0 0 0 4px #e5733a33}
+  .open.sale .sale{display:inline-flex}
+  .open span[hidden]{display:none}
   .open span{display:inline-flex;align-items:center;gap:7px;font-size:14px;padding:5px 12px;border-radius:999px;background:#f1ece6;color:var(--soft)}
   .open span::before{content:"";width:9px;height:9px;border-radius:50%;background:#b9ada2}
-  .open.on span{background:#e7f5ea;color:#2e7d4a}
-  .open.on span::before{background:#2fb35a;box-shadow:0 0 0 4px #2fb35a33}
   .top{max-width:460px;margin:14px auto 0}
   .info{display:grid;gap:8px;max-width:460px;margin:34px auto 0}
   .info h3{font-weight:400;font-size:15px;color:var(--soft);margin:0 0 2px 4px}
@@ -193,19 +192,15 @@ $("lkCall").href = "tel:"+SHOP.phone.replace(/[^0-9+]/g,"");
 $("addr").textContent = SHOP.address;
 $("visit").href = SHOP.naverUrl;
 $("tel").textContent = SHOP.phone;
-// 영업 중 / 영업 종료 / 휴무 / 마감할인 (한국 시간 기준, 1분마다 다시 봄)
-const ampm = x => { const h=Math.floor(x), m=Math.round(x%1*60); return `${h<12?"오전":"오후"} ${h%12||12}${m?`:${String(m).padStart(2,"0")}`:"시"}`; };
-const left = x => { const m=Math.ceil(x*60), h=Math.floor(m/60); return h ? `${h}시간${m%60?` ${m%60}분`:""}` : `${m}분`; };
+// 휴무 / 마감할인 (한국 시간 기준, 1분마다 다시 봄)
 function renderOpen(){
+  // 영업시간이 아직 왔다 갔다 해서 영업 중 표시는 안 함. 쉬는 날·마감할인만
   const n=new Date(Date.now()+9*3600e3), t=n.getUTCHours()+n.getUTCMinutes()/60;
-  const d=n.getUTCDay(), off=SHOP.off.includes(d), on = !off && t>=SHOP.open && t<SHOP.close;
-  // 다음 여는 날: 오늘 아직 안 열었으면 오늘, 아니면 쉬는 날 건너뛰고
-  let k = (!off && t<SHOP.open) ? 0 : 1; while(SHOP.off.includes((d+k)%7)) k++;
-  const when = k===0 ? "" : k===1 ? "내일 " : "일월화수목금토"[(d+k)%7]+"요일 ";
-  $("open").classList.toggle("on", on);
-  $("open").classList.toggle("sale", on && t>=SHOP.sale);
-  $("openTxt").textContent = on ? `영업 중 · ${left(SHOP.close-t)} 남음` : `${off?"오늘 휴무":"영업 종료"} · ${when}${ampm(SHOP.open)} 오픈`;
-  $("saleTxt").textContent = "샌드위치 마감할인";
+  const off=SHOP.off.includes(n.getUTCDay());
+  $("openTxt").hidden = !off;
+  $("openTxt").textContent = "오늘 휴무";
+  $("open").classList.toggle("sale", !off && t>=SHOP.sale && t<SHOP.close);
+  $("saleTxt").textContent = "샌드위치 마감할인 중";
 }
 renderOpen(); setInterval(renderOpen, 60e3);
 </script>
