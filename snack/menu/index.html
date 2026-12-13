@@ -195,6 +195,7 @@ $("visit").href = SHOP.naverUrl;
 $("tel").textContent = SHOP.phone;
 // 영업 중 / 영업 종료 / 휴무 / 마감할인 (한국 시간 기준, 1분마다 다시 봄)
 const ampm = x => { const h=Math.floor(x), m=Math.round(x%1*60); return `${h<12?"오전":"오후"} ${h%12||12}${m?`:${String(m).padStart(2,"0")}`:"시"}`; };
+const left = x => { const m=Math.ceil(x*60), h=Math.floor(m/60); return h ? `${h}시간${m%60?` ${m%60}분`:""}` : `${m}분`; };
 function renderOpen(){
   const n=new Date(Date.now()+9*3600e3), t=n.getUTCHours()+n.getUTCMinutes()/60;
   const d=n.getUTCDay(), off=SHOP.off.includes(d), on = !off && t>=SHOP.open && t<SHOP.close;
@@ -203,7 +204,7 @@ function renderOpen(){
   const when = k===0 ? "" : k===1 ? "내일 " : "일월화수목금토"[(d+k)%7]+"요일 ";
   $("open").classList.toggle("on", on);
   $("open").classList.toggle("sale", on && t>=SHOP.sale);
-  $("openTxt").textContent = on ? `영업 중 · ${ampm(SHOP.close)}까지` : `${off?"오늘 휴무":"영업 종료"} · ${when}${ampm(SHOP.open)} 오픈`;
+  $("openTxt").textContent = on ? `영업 중 · ${left(SHOP.close-t)} 남음` : `${off?"오늘 휴무":"영업 종료"} · ${when}${ampm(SHOP.open)} 오픈`;
   $("saleTxt").textContent = "샌드위치 마감할인";
 }
 renderOpen(); setInterval(renderOpen, 60e3);
