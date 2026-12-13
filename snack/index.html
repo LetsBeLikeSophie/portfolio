@@ -349,8 +349,7 @@
   <div class="receipt">
     <h3>쿠폰 안내</h3>
     <dl class="rules">
-      <dt class="hi">1~3등</dt><dd>배민 배달도 돼요<small>번호 눌러 복사 → 요청사항에 붙여넣기</small></dd>
-      <dt class="hi">4~6등</dt><dd>매장·포장만</dd>
+      <dt class="hi">사용</dt><dd>매장·포장만<small>배민 주문엔 못 써요</small></dd>
       <dt>기간</dt><dd>뽑은 날 하루만</dd>
       <dt>횟수</dt><dd>1인 1일 1회<small>가게 근처에서만 뽑을 수 있어요</small></dd>
       <dt>매장</dt><dd>계산할 때 이 화면 보여주기<small>캡처한 화면은 안 돼요</small></dd>
@@ -436,13 +435,13 @@ const CONFIG = {
 // 화면에 보여주는 확률표 (실제 뽑기는 서버에서 같은 확률로 돌아가요)
 // items가 있는 등수는 뽑힐 때 그 안에서 하나가 랜덤으로 정해져요
 const PRIZES = [
-  { tier:"1등", name:"핫도그 1개 무료",                 pct:1, delivery:true },
-  { tier:"2등", name:"음료 1+1",                        pct:3, label:"음료 1+1 (같은 음료로)", tip:"같은 음료로만", delivery:true },
-  { tier:"3등", name:"샌드위치 사면 아메리카노 무료",   pct:8, delivery:true },
+  { tier:"1등", name:"핫도그 1개 무료",                 pct:1 },
+  { tier:"2등", name:"음료 1+1",                        pct:3, label:"음료 1+1 (같은 음료로)", tip:"같은 음료로만" },
+  { tier:"3등", name:"샌드위치 사면 아메리카노 무료",   pct:8 },
   { tier:"4등", name:"음료 1잔 1,000원 할인",           pct:5,  tip:"아무 음료나" },
   { tier:"5등", name:"음료 1잔 500원 할인",             pct:15, tip:"아무 음료나" },
   // items가 있으면 뜯은 다음 한 번 더 긁어서 어떤 메뉴인지 확인해요
-  { tier:"6등", name:"{item} 500원 할인",               pct:33, tip:"매장·포장만", label:"메뉴 하나 500원 할인 (긁어서 확인!)",
+  { tier:"6등", name:"{item} 500원 할인",               pct:33, label:"메뉴 하나 500원 할인 (긁어서 확인!)",
     items:["고구마라떼 1잔","녹차라떼 1잔","딸기라떼 1잔","복숭아 아이스티 1잔","레모네이드 1잔",
            "샌드위치","핫도그"] },
   // 황금: 1등처럼 요란하게 터지지만 아무 일도 안 일어나는 결과 (재미용, 쿠폰 없음)
@@ -641,7 +640,7 @@ function stopClock(){ clearInterval(clockTimer); $("cLive").classList.remove("on
 const OFF500 = `<span class="rest">500원<small>할인</small></span>`;
 const isBlank = t => t==="꽝" || t==="황금";
 const canDeliver = t => !!(PRIZES.find(x=>x.tier===t)||{}).delivery;   // 배민 배달에도 쓸 수 있는 쿠폰
-const shopOnly = t => isBlank(t) ? "" : canDeliver(t) ? "" : ` <span class="shopOnly">매장만</span>`;
+const shopOnly = t => "";   // 모든 쿠폰 매장·포장만
 const CHAR_NAME = { coffee:"커피", hotdog:"핫도그", tteok:"떡볶이", tako:"타코야끼" };
 function goldChar(c){ const k=["coffee","hotdog","tteok","tako"]; let h=0; for(const ch of String(c.code||"")) h=(h*31+ch.charCodeAt(0))>>>0; return k[h%4]; }
 
