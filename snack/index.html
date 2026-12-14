@@ -84,6 +84,7 @@
   .sheet .day{font-family:"Jua",sans-serif;font-size:116px;line-height:1;margin-top:12px;color:var(--ink)}
   .sheet .dow{font-family:"Gaegu",cursive;font-size:22px;margin-top:2px}
   .sheet .q{position:absolute;bottom:14px;font-family:"Gaegu",cursive;font-size:18px;color:var(--point);animation:nudge 1.6s ease-in-out infinite}
+  .sheet .q.err{left:16px;right:16px;bottom:12px;text-align:center;font-family:"Jua",sans-serif;font-size:16px;line-height:1.35;color:#c0392b;animation:none;word-break:keep-all}
   @keyframes nudge{50%{transform:translateY(4px)}}
   .sheet{touch-action:none;cursor:grab;will-change:transform}
   .under > *{visibility:hidden}
@@ -328,7 +329,7 @@
       <div class="top"><div class="m" id="sMonth"></div></div>
       <div class="day" id="sDay"></div>
       <div class="dow" id="sDow"></div>
-      <div class="q">↓ 아래로 당겨서 뜯기</div>
+      <div class="q" id="sQ">↓ 아래로 당겨서 뜯기</div>
     </div>
     <div class="ring" style="left:60px"></div><div class="ring" style="right:60px"></div>
   </div>
@@ -720,13 +721,16 @@ function startDraw(){
   const btn=$("drawBtn"); if(btn.disabled && !busy) return false;
   if(LIVE && !store.get("geo_ok")){ askGeo().then(()=>autoPull()); return false; }
   if(CONFIG.testMode && $("sheet").style.display==="none") resetSheet();
+  $("sQ").classList.remove("err"); $("sQ").textContent="↓ 아래로 당겨서 뜯기"; $("hint").textContent="";
   busy=true; btn.disabled=true; btn.textContent="두근두근...";
   btn.textContent = LIVE ? "📍 위치 확인 중..." : "두근두근...";
   pending = (LIVE ? getLoc() : Promise.resolve(null)).then(g=>{ btn.textContent="두근두근..."; return api.draw(g); }).then(c=>{ result=c; fillUnder(c); return c; });
   pending.catch(e=>{
     busy=false; pending=null; setPull(0,true);
     btn.disabled=false; btn.textContent="다시 뜯기";
-    $("hint").textContent=(e&&e.user)? e.message : "연결이 불안정해요. 잠시 후 다시 눌러주세요";
+    // 안내는 달력 장 위에 (뽑은 걸로 안 쳐요: 서버가 기록 전에 막음)
+    $("sQ").classList.add("err"); const m=(e&&e.user)? e.message : "연결이 불안정해요. 잠시 후 다시 눌러주세요";
+    $("sQ").textContent = (/위치|근처/.test(m) ? "📍 " : "") + m;
   });
   return true;
 }
@@ -745,6 +749,7 @@ function setPull(p, spring){
 async function rip(){
   if(ripping) return; ripping=true;
   let c; try{ c = await pending; }catch(e){ ripping=false; return; }
+  if(!c){ ripping=false; return; }   // 위치·연결 문제로 막힌 경우: 장은 그대로
   setPull.final=true; setPull(1);
   const sh=$("sheet");
   // 한 박자 멈칫
@@ -857,7 +862,7 @@ async function autoPull(){
   const steps=[[0,.32,260],[.32,.32,280],[.32,.62,320],[.62,.62,380],[.62,.95,520]];
   for(const [a,b,ms] of steps){
     const t0=performance.now();
-    while(true){ const t=Math.min(1,(performance.now()-t0)/ms); setPull(a+(b-a)*t); if(t>=1) break; await sleep(16); }
+    while(true){ if(!pending) return; const t=Math.min(1,(performance.now()-t0)/ms); setPull(a+(b-a)*t); if(t>=1) break; await sleep(16); }
   }
   rip();
 }
